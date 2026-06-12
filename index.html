@@ -718,7 +718,10 @@
 
         const parsePrice = (priceStr) => {
             if (!priceStr) return 0;
-            const cleaned = priceStr.toString().replace(/[^0-9]/g, '');
+            let str = priceStr.toString().trim();
+            // Perbaikan: Hapus desimal (.00 atau ,00) di akhir agar nominal tidak bengkak 100x lipat
+            str = str.replace(/[,.]\d{1,2}$/, '');
+            const cleaned = str.replace(/[^0-9]/g, '');
             return parseInt(cleaned, 10) || 0;
         };
 
