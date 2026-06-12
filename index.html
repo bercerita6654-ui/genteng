@@ -567,10 +567,12 @@
         let catalogCustomPrices = {};
 
         // SETUP URL CSV
-        const CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vTCxz1GPm7QU9IS1yBiSjvIdNTLUsvvplOCyT_R3XH4O-LuVbHoY_bXn1LTH5lpnlolJ29BhUgEdnFm/pub?gid=240870130&single=true&output=csv';
+        const CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vRZ3rrdP_F55HFfBMy4huj46G1T_mjoY_LceVAfOBq2PDDDkYe_Dk8XnYBhx0PVkvFHUgTGGvjgOOmn/pub?gid=869734829&single=true&output=csv';
         const REF_CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vTCxz1GPm7QU9IS1yBiSjvIdNTLUsvvplOCyT_R3XH4O-LuVbHoY_bXn1LTH5lpnlolJ29BhUgEdnFm/pub?gid=1564332470&single=true&output=csv';
         // URL CSV GAMBAR (Kolom 1: SKU, Kolom 18/Index 17: ID Gambar)
         const IMG_CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSgE2FWnQADRb6KEpjFd-Z3kC435S5dGJMtuiBkuDSqkkWfLQuXgM5YLohuZX9yHx_DG3GYZ54tGWXl/pub?gid=0&single=true&output=csv';
+        // URL CSV STOK (Kolom 1: SKU, Kolom 7/Index 6: Stok)
+        const STOK_CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vRZ3rrdP_F55HFfBMy4huj46G1T_mjoY_LceVAfOBq2PDDDkYe_Dk8XnYBhx0PVkvFHUgTGGvjgOOmn/pub?gid=0&single=true&output=csv';
         
         const STORAGE_KEY = 'keranjangKuning_history';
 
@@ -942,18 +944,17 @@
                 const parsed = parseCSV(mainText);
 
                 if (parsed.length > 0) {
-                    const headers = parsed[0].map(h => h.toLowerCase().trim());
-                    
+                    // Mapping kolom hardcoded sesuai instruksi
                     const colIdx = {
-                        nama: headers.findIndex(h => h.includes('nama')),
-                        sku: headers.findIndex(h => h === 'sku' || h.includes('sku')),
-                        unit: headers.findIndex(h => h.includes('unit')),
-                        stokGudang: headers.findIndex(h => h.includes('gudang')),
-                        stokToko: headers.findIndex(h => h.includes('toko')),
-                        hpp: headers.findIndex(h => h.includes('hpp')),
-                        eceran: headers.findIndex(h => h.includes('eceran')),
-                        grosir: headers.findIndex(h => h.includes('grosir')),
-                        partai: headers.findIndex(h => h.includes('partai')),
+                        sku: 0,       // Kolom ke 1
+                        nama: 1,      // Kolom ke 2
+                        unit: 2,      // Kolom ke 3
+                        eceran: 3,    // Kolom ke 4
+                        grosir: 4,    // Kolom ke 5
+                        partai: 4,    // Kolom ke 5 (Sesuai instruksi)
+                        stokGudang: -1,
+                        stokToko: -1,
+                        hpp: -1
                     };
 
                     products = parsed.slice(1).map((row, index) => {
@@ -964,16 +965,16 @@
                             id: skuValue !== '-' ? skuValue : `PROD-${index}`,
                             nama: colIdx.nama !== -1 ? row[colIdx.nama] : '-',
                             sku: skuValue,
-                            kategori: '-', // Akan diisi di background
-                            merk: '-',     // Akan diisi di background
-                            imageId: null, // Akan diisi di background
+                            kategori: '-', // Akan diisi di background dari REF_CSV_URL
+                            merk: '-',     // Akan diisi di background dari REF_CSV_URL
+                            imageId: null, // Akan diisi di background dari IMG_CSV_URL
                             unit: colIdx.unit !== -1 ? row[colIdx.unit] : '-',
                             stok: {
-                                gudang: colIdx.stokGudang !== -1 ? parseInt(row[colIdx.stokGudang] || 0) : 0,
-                                toko: colIdx.stokToko !== -1 ? parseInt(row[colIdx.stokToko] || 0) : 0,
+                                gudang: 0,
+                                toko: 0,
                             },
                             harga: {
-                                hpp: colIdx.hpp !== -1 ? parsePrice(row[colIdx.hpp]) : 0,
+                                hpp: 0,
                                 eceran: colIdx.eceran !== -1 ? parsePrice(row[colIdx.eceran]) : 0,
                                 grosir: colIdx.grosir !== -1 ? parsePrice(row[colIdx.grosir]) : 0,
                                 partai: colIdx.partai !== -1 ? parsePrice(row[colIdx.partai]) : 0,
@@ -994,93 +995,108 @@
                 }
                 renderProducts();
 
-                // 2. Fetch Data Referensi (Kategori, Merk, dan Gambar) di Belakang Layar
+                // 2. Fetch Data Referensi (Kategori, Merk, Gambar, dan Stok) di Belakang Layar
                 Promise.all([
                     fetch(REF_CSV_URL + "&t=" + new Date().getTime()),
-                    fetch(IMG_CSV_URL + "&t=" + new Date().getTime())
-                ]).then(async ([refRes, imgRes]) => {
-                    if (refRes.ok && imgRes.ok) {
-                        const refText = await refRes.text();
-                        const imgText = await imgRes.text();
+                    fetch(IMG_CSV_URL + "&t=" + new Date().getTime()),
+                    fetch(STOK_CSV_URL + "&t=" + new Date().getTime())
+                ]).then(async ([refRes, imgRes, stokRes]) => {
+                    const refText = refRes.ok ? await refRes.text() : '';
+                    const imgText = imgRes.ok ? await imgRes.text() : '';
+                    const stokText = stokRes.ok ? await stokRes.text() : '';
 
-                        const refParsed = parseCSV(refText);
-                        const imgParsed = parseCSV(imgText);
+                    const refParsed = refText ? parseCSV(refText) : [];
+                    const imgParsed = imgText ? parseCSV(imgText) : [];
+                    const stokParsed = stokText ? parseCSV(stokText) : [];
 
-                        const refMap = {};
-                        if (refParsed.length > 0) {
-                            const refHeaders = refParsed[0].map(h => h.toLowerCase().trim());
-                            const refSkuIdx = refHeaders.findIndex(h => h === 'sku' || h.includes('sku') || h.includes('kode'));
-                            for (let i = 1; i < refParsed.length; i++) {
-                                const row = refParsed[i];
-                                const sku = refSkuIdx !== -1 && row[refSkuIdx] ? row[refSkuIdx].toString().trim().toUpperCase() : (row[0] ? row[0].toString().trim().toUpperCase() : null);
-                                if (sku) {
-                                    refMap[sku] = {
-                                        kategori: row.length > 4 && row[4] ? row[4].trim() : '-',
-                                        merk: row.length > 6 && row[6] ? row[6].trim() : '-'
-                                    };
-                                }
+                    const refMap = {};
+                    if (refParsed.length > 0) {
+                        const refHeaders = refParsed[0].map(h => h.toLowerCase().trim());
+                        const refSkuIdx = refHeaders.findIndex(h => h === 'sku' || h.includes('sku') || h.includes('kode'));
+                        for (let i = 1; i < refParsed.length; i++) {
+                            const row = refParsed[i];
+                            const sku = refSkuIdx !== -1 && row[refSkuIdx] ? row[refSkuIdx].toString().trim().toUpperCase() : (row[0] ? row[0].toString().trim().toUpperCase() : null);
+                            if (sku) {
+                                refMap[sku] = {
+                                    kategori: row.length > 4 && row[4] ? row[4].trim() : '-',
+                                    merk: row.length > 6 && row[6] ? row[6].trim() : '-'
+                                };
                             }
                         }
-
-                        const imgMap = {};
-                        if (imgParsed.length > 0) {
-                            for (let i = 1; i < imgParsed.length; i++) {
-                                const row = imgParsed[i];
-                                const sku = row[0] ? row[0].toString().trim().toUpperCase() : null;
-                                if (sku) {
-                                    let imageVal = row.length > 17 && row[17] ? row[17].toString().trim() : null;
-                                    
-                                    // PINTAR: Cari ID di seluruh baris jika tidak ada di kolom ke-18
-                                    if (!imageVal || imageVal === '-') {
-                                        const match = row.join(' ').match(/[-\w]{25,}/);
-                                        if (match) imageVal = match[0];
-                                    } else {
-                                        const match = imageVal.match(/[-\w]{25,}/);
-                                        if (match) imageVal = match[0];
-                                    }
-
-                                    if (imageVal) imgMap[sku] = imageVal;
-                                }
-                            }
-                        }
-
-                        // Menggabungkan data background ke state produk utama
-                        const categoriesSet = new Set();
-                        const brandsSet = new Set();
-
-                        products.forEach(p => {
-                            const skuKey = p.sku.toUpperCase();
-                            if (refMap[skuKey]) {
-                                p.kategori = refMap[skuKey].kategori;
-                                p.merk = refMap[skuKey].merk;
-                            }
-                            if (imgMap[skuKey]) {
-                                p.imageId = imgMap[skuKey];
-                            }
-                            
-                            if (p.kategori && p.kategori !== '-') categoriesSet.add(p.kategori);
-                            if (p.merk && p.merk !== '-') brandsSet.add(p.merk);
-                        });
-
-                        availableCategories = Array.from(categoriesSet).sort();
-                        availableBrands = Array.from(brandsSet).sort();
-                        
-                        const listKategori = document.getElementById('list-kategori');
-                        const listMerk = document.getElementById('list-merk');
-
-                        if (availableCategories.length > 0 && listKategori) {
-                            listKategori.innerHTML = availableCategories.map(c => `<option value="${c}">`).join('');
-                            document.getElementById('container-filter-kategori').classList.remove('hidden');
-                        }
-
-                        if (availableBrands.length > 0 && listMerk) {
-                            listMerk.innerHTML = availableBrands.map(m => `<option value="${m}">`).join('');
-                            document.getElementById('container-filter-merk').classList.remove('hidden');
-                        }
-
-                        // Render ulang secara diam-diam untuk menampilkan badge Kategori & Merk
-                        renderProducts();
                     }
+
+                    const imgMap = {};
+                    if (imgParsed.length > 0) {
+                        for (let i = 1; i < imgParsed.length; i++) {
+                            const row = imgParsed[i];
+                            const sku = row[0] ? row[0].toString().trim().toUpperCase() : null;
+                            if (sku) {
+                                let imageVal = row.length > 17 && row[17] ? row[17].toString().trim() : null;
+                                
+                                // PINTAR: Cari ID di seluruh baris jika tidak ada di kolom ke-18
+                                if (!imageVal || imageVal === '-') {
+                                    const match = row.join(' ').match(/[-\w]{25,}/);
+                                    if (match) imageVal = match[0];
+                                } else {
+                                    const match = imageVal.match(/[-\w]{25,}/);
+                                    if (match) imageVal = match[0];
+                                }
+
+                                if (imageVal) imgMap[sku] = imageVal;
+                            }
+                        }
+                    }
+
+                    const stokMap = {};
+                    if (stokParsed.length > 0) {
+                        for (let i = 1; i < stokParsed.length; i++) {
+                            const row = stokParsed[i];
+                            const sku = row[0] ? row[0].toString().trim().toUpperCase() : null;
+                            if (sku && row.length > 6) { // Kolom ke-7 adalah index 6
+                                stokMap[sku] = parseInt(row[6]) || 0;
+                            }
+                        }
+                    }
+
+                    // Menggabungkan data background ke state produk utama
+                    const categoriesSet = new Set();
+                    const brandsSet = new Set();
+
+                    products.forEach(p => {
+                        const skuKey = p.sku.toUpperCase();
+                        if (refMap[skuKey]) {
+                            p.kategori = refMap[skuKey].kategori;
+                            p.merk = refMap[skuKey].merk;
+                        }
+                        if (imgMap[skuKey]) {
+                            p.imageId = imgMap[skuKey];
+                        }
+                        if (stokMap[skuKey] !== undefined) {
+                            p.stok.gudang = stokMap[skuKey]; // Memperbarui stok gudang
+                        }
+                        
+                        if (p.kategori && p.kategori !== '-') categoriesSet.add(p.kategori);
+                        if (p.merk && p.merk !== '-') brandsSet.add(p.merk);
+                    });
+
+                    availableCategories = Array.from(categoriesSet).sort();
+                    availableBrands = Array.from(brandsSet).sort();
+                    
+                    const listKategori = document.getElementById('list-kategori');
+                    const listMerk = document.getElementById('list-merk');
+
+                    if (availableCategories.length > 0 && listKategori) {
+                        listKategori.innerHTML = availableCategories.map(c => `<option value="${c}">`).join('');
+                        document.getElementById('container-filter-kategori').classList.remove('hidden');
+                    }
+
+                    if (availableBrands.length > 0 && listMerk) {
+                        listMerk.innerHTML = availableBrands.map(m => `<option value="${m}">`).join('');
+                        document.getElementById('container-filter-merk').classList.remove('hidden');
+                    }
+
+                    // Render ulang secara diam-diam untuk menampilkan badge Kategori & Merk
+                    renderProducts();
                 }).catch(err => console.log("Gagal memuat data referensi di background", err));
 
             } catch (err) {
