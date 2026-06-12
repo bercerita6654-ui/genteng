@@ -1175,6 +1175,8 @@
                 let badgesHtml = `<span class="text-[11px] font-bold text-primary-500 bg-primary-50 px-2 py-0.5 rounded-md tracking-wider">${product.sku}</span>`;
                 if(product.merk && product.merk !== '-') badgesHtml += `<span class="text-[10px] font-semibold text-gray-500 bg-gray-100 px-2 py-0.5 rounded-md border border-gray-200 ml-2">${product.merk}</span>`;
 
+                const stockClass = product.stok.toko <= 0 ? 'text-red-500 bg-red-50 border-red-200' : 'text-gray-600 bg-gray-100 border-gray-200';
+
                 return `
                 <div class="border border-gray-100 bg-white p-4 sm:p-5 rounded-2xl flex flex-col sm:flex-row justify-between gap-4 sm:gap-6 hover:shadow-lg transition-all duration-300 group">
                     <div class="flex-1 flex flex-col justify-start">
@@ -1189,7 +1191,7 @@
                         </h3>
                         
                         <div class="flex gap-2.5 mt-auto text-[11px] font-semibold">
-                            <span class="flex items-center gap-1 text-gray-600 bg-gray-100 px-2 py-1 rounded-md border border-gray-200"><i data-lucide="store" class="w-3.5 h-3.5"></i> Stok Toko: ${product.stok.toko}</span>
+                            <span class="flex items-center gap-1 px-2 py-1 rounded-md border ${stockClass}"><i data-lucide="store" class="w-3.5 h-3.5"></i> Stok Toko: ${product.stok.toko}</span>
                         </div>
                     </div>
                     
