@@ -952,9 +952,6 @@
                         eceran: 3,    // Kolom ke 4
                         grosir: 4,    // Kolom ke 5
                         partai: 4,    // Kolom ke 5 (Sesuai instruksi)
-                        stokGudang: -1,
-                        stokToko: -1,
-                        hpp: -1
                     };
 
                     products = parsed.slice(1).map((row, index) => {
@@ -970,7 +967,6 @@
                             imageId: null, // Akan diisi di background dari IMG_CSV_URL
                             unit: colIdx.unit !== -1 ? row[colIdx.unit] : '-',
                             stok: {
-                                gudang: 0,
                                 toko: 0,
                             },
                             harga: {
@@ -1070,7 +1066,7 @@
                             p.imageId = imgMap[skuKey];
                         }
                         if (stokMap[skuKey] !== undefined) {
-                            p.stok.gudang = stokMap[skuKey]; // Memperbarui stok gudang
+                            p.stok.toko = stokMap[skuKey]; // Memperbarui stok toko
                         }
                         
                         if (p.kategori && p.kategori !== '-') categoriesSet.add(p.kategori);
@@ -1190,8 +1186,7 @@
                         </h3>
                         
                         <div class="flex gap-2.5 mt-auto text-[11px] font-semibold">
-                            <span class="flex items-center gap-1 text-gray-600 bg-gray-100 px-2 py-1 rounded-md border border-gray-200"><i data-lucide="store" class="w-3.5 h-3.5"></i> Toko: ${product.stok.toko}</span>
-                            <span class="flex items-center gap-1 text-gray-600 bg-gray-100 px-2 py-1 rounded-md border border-gray-200"><i data-lucide="warehouse" class="w-3.5 h-3.5"></i> Gudang: ${product.stok.gudang}</span>
+                            <span class="flex items-center gap-1 text-gray-600 bg-gray-100 px-2 py-1 rounded-md border border-gray-200"><i data-lucide="store" class="w-3.5 h-3.5"></i> Stok Toko: ${product.stok.toko}</span>
                         </div>
                     </div>
                     
