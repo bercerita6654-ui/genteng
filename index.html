@@ -568,7 +568,7 @@
 
         // SETUP URL CSV
         const CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vRZ3rrdP_F55HFfBMy4huj46G1T_mjoY_LceVAfOBq2PDDDkYe_Dk8XnYBhx0PVkvFHUgTGGvjgOOmn/pub?gid=869734829&single=true&output=csv';
-        const REF_CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vTCxz1GPm7QU9IS1yBiSjvIdNTLUsvvplOCyT_R3XH4O-LuVbHoY_bXn1LTH5lpnlolJ29BhUgEdnFm/pub?gid=1564332470&single=true&output=csv';
+        const REF_CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vRZ3rrdP_F55HFfBMy4huj46G1T_mjoY_LceVAfOBq2PDDDkYe_Dk8XnYBhx0PVkvFHUgTGGvjgOOmn/pub?gid=0&single=true&output=csv';
         // URL CSV GAMBAR (Kolom 1: SKU, Kolom 18/Index 17: ID Gambar)
         const IMG_CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSgE2FWnQADRb6KEpjFd-Z3kC435S5dGJMtuiBkuDSqkkWfLQuXgM5YLohuZX9yHx_DG3GYZ54tGWXl/pub?gid=0&single=true&output=csv';
         // URL CSV STOK (Kolom 1: SKU, Kolom 7/Index 6: Stok)
@@ -1011,15 +1011,13 @@
 
                     const refMap = {};
                     if (refParsed.length > 0) {
-                        const refHeaders = refParsed[0].map(h => h.toLowerCase().trim());
-                        const refSkuIdx = refHeaders.findIndex(h => h === 'sku' || h.includes('sku') || h.includes('kode'));
                         for (let i = 1; i < refParsed.length; i++) {
                             const row = refParsed[i];
-                            const sku = refSkuIdx !== -1 && row[refSkuIdx] ? row[refSkuIdx].toString().trim().toUpperCase() : (row[0] ? row[0].toString().trim().toUpperCase() : null);
+                            const sku = row[0] ? row[0].toString().trim().toUpperCase() : null; // Acuan SKU di Kolom 1
                             if (sku) {
                                 refMap[sku] = {
-                                    kategori: row.length > 4 && row[4] ? row[4].trim() : '-',
-                                    merk: row.length > 6 && row[6] ? row[6].trim() : '-'
+                                    kategori: row.length > 3 && row[3] ? row[3].trim() : '-', // Kolom ke 4
+                                    merk: row.length > 4 && row[4] ? row[4].trim() : '-'      // Kolom ke 5
                                 };
                             }
                         }
